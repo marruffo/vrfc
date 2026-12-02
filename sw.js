@@ -1,8 +1,8 @@
-const CACHE = 'vrfc-shell-v2-20261202';
+const CACHE = 'vrfc-shell-v3-20261202';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './vrfc-emblem.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 const URLS = ASSETS.map(path => new URL(path, self.registration.scope).href);
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(URLS)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(URLS.map(url => new Request(url, {cache: 'reload'})))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('vrfc-shell-') && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));
