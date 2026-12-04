@@ -1,5 +1,5 @@
-const CACHE = 'vrfc-shell-v36-20261204';
-const ASSETS = ['./', './index.html', './manifest.webmanifest', './vrfc-emblem.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
+const CACHE = 'vrfc-shell-v37-20261204';
+const ASSETS = ['./', './index.html', './manifest.webmanifest', './vrfc-emblem.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png', './vrfc-icon-192.png', './vrfc-icon-512.png'];
 const URLS = ASSETS.map(path => new URL(path, self.registration.scope).href);
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(URLS.map(url => new Request(url, {cache: 'reload'})))).then(() => self.skipWaiting()));
