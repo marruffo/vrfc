@@ -23,7 +23,8 @@ self.addEventListener('activate', event => {
     if (old.length) {
       const windows = await self.clients.matchAll({type: 'window'});
       await Promise.all(windows.filter(client => client.url.startsWith(self.registration.scope)).map(async client => {
-        if (await needsRefresh(client)) { try { await client.navigate(client.url); } catch(e) {} }
+        if (await needsRefresh(client)) { // Never await navigation from activate: its fetch waits for activation.
+          client.navigate(client.url).catch(() => {}); }
       }));
     }
     await Promise.all(old.map(key => caches.delete(key)));
