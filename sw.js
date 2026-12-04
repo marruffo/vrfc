@@ -1,11 +1,33 @@
-const CACHE = 'vrfc-shell-v33-20261204';
+const CACHE = 'vrfc-shell-v34-20261204';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './vrfc-emblem.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 const URLS = ASSETS.map(path => new URL(path, self.registration.scope).href);
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(URLS.map(url => new Request(url, {cache: 'reload'})))).then(() => self.skipWaiting()));
 });
+// New documents answer immediately; only older app windows need one refresh.
+function needsRefresh(client) {
+  return new Promise(resolve => {
+    const channel = new MessageChannel();
+    const finish = value => { clearTimeout(timer); channel.port1.close(); resolve(value); };
+    const timer = setTimeout(() => finish(true), 350);
+    channel.port1.onmessage = event => finish(event.data !== CACHE);
+    try { client.postMessage('VRFC_SHELL_VERSION', [channel.port2]); } catch(e) { finish(true); }
+  });
+}
 self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('vrfc-shell-') && key !== CACHE).map(key => caches.delete(key)))).then(async () => { await self.clients.claim(); const windows = await self.clients.matchAll({type: 'window'}); await Promise.all(windows.filter(client => client.url.startsWith(self.registration.scope)).map(client => client.navigate(client.url))); }));
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    const old = keys.filter(key => key.startsWith('vrfc-shell-') && key !== CACHE);
+    await self.clients.claim();
+    // No first-install reload. No controllerchange reload handler or reload loop.
+    if (old.length) {
+      const windows = await self.clients.matchAll({type: 'window'});
+      await Promise.all(windows.filter(client => client.url.startsWith(self.registration.scope)).map(async client => {
+        if (await needsRefresh(client)) { try { await client.navigate(client.url); } catch(e) {} }
+      }));
+    }
+    await Promise.all(old.map(key => caches.delete(key)));
+  })());
 });
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
@@ -20,8 +42,15 @@ self.addEventListener('fetch', event => {
     return response.ok ? response : null;
   }).catch(() => null);
   event.waitUntil(update.then(() => undefined));
-  const navigation = event.request.mode === 'navigate';
-  event.respondWith(caches.open(CACHE).then(async cache => navigation
-    ? (await update) || (await cache.match(key)) || Response.error()
-    : (await cache.match(key)) || (await update) || Response.error()));
+  event.respondWith(caches.open(CACHE).then(async cache => {
+    const cached = await cache.match(key);
+    if (event.request.mode !== 'navigate') return cached || (await update) || Response.error();
+    if (!cached) return (await update) || Response.error();
+    // A captive portal or stalled radio must not trap an installed app on its launch screen.
+    let timer;
+    const deadline = new Promise(resolve => { timer = setTimeout(() => resolve(null), 1800); });
+    const fresh = await Promise.race([update, deadline]);
+    clearTimeout(timer);
+    return fresh || cached;
+  }));
 });
