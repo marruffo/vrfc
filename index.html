@@ -2423,4 +2423,4 @@ button.addEventListener('click',()=>{origin=button;title=name;link.href=card.que
 document.getElementById('en-share-close').addEventListener('click',()=>dialog.close());dialog.addEventListener('click',e=>{const r=dialog.getBoundingClientRect();if(e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dialog.close();});dialog.addEventListener('close',()=>{if(!dialog.open){box.replaceChildren();origin?.focus({preventScroll:true});}});
 async function copy(){try{if(!navigator.clipboard?.writeText)throw Error('manual');await navigator.clipboard.writeText(link.href);status.textContent='Link copied.';}catch(e){status.textContent='Touch and hold the link above, then choose Copy Link.';}}
 document.getElementById('en-share-copy').addEventListener('click',copy);native.addEventListener('click',async()=>{try{await navigator.share({title,url:link.href});}catch(e){if(e.name!=='AbortError')await copy();}});
-})();</script></body></html>
+})();</script><style>.utility nav a[href="#resources"]{color:#FFFFFF!important}</style></body></html>
