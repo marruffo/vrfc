@@ -1,4 +1,4 @@
-const CACHE = 'vrfc-shell-v49-20251205';
+const CACHE = 'vrfc-shell-v50-20251205';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './vrfc-emblem.png', './vrfc-splash-emblem.svg', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png', './vrfc-icon-192.png', './vrfc-icon-512.png'];
 const URLS = ASSETS.map(path => new URL(path, self.registration.scope).href);
 self.addEventListener('install', event => {
